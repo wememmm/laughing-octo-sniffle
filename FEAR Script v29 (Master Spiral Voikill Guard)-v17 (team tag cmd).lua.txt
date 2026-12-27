@@ -1,0 +1,819 @@
+local devirt_locals_1 = {}
+local function trim_nils(...)
+	return table.unpack({ ... })
+end
+
+local v91 = cloneref
+local v92 = v91 or function(a3)
+	return a3
+end
+devirt_locals_1.v93 = v92
+
+local v94 = newcclosure
+devirt_locals_1.v95 = v94
+local v96 = v94 or function(a4)
+	return a4
+end
+devirt_locals_1.v97 = v96
+
+local v98 = setreadonly
+local v99 = v98 or function(a5, a6)
+	if a6 then
+		if make_readonly then
+			make_readonly(a5)
+		end
+	elseif make_writeable then
+		make_writeable(a5)
+	end
+end
+local v101 = v99
+
+devirt_locals_1.v102 = game
+local v103 = devirt_locals_1.v102:GetService("Players")
+devirt_locals_1.v104 = game
+local v105 = devirt_locals_1.v104:GetService("ReplicatedStorage")
+devirt_locals_1.v106 = game
+devirt_locals_1.v107 = "RunService"
+local v108 = devirt_locals_1.v106:GetService(devirt_locals_1.v107)
+devirt_locals_1.v109 = game
+local v112 = devirt_locals_1.v109:GetService("UserInputService")
+devirt_locals_1.v113 = game
+devirt_locals_1.v116 = devirt_locals_1.v113:GetService("StarterGui")
+local fear_text_chat_service = (game:GetService("TextChatService"))
+
+devirt_locals_1.v117 = function(a7, a8)
+	pcall(function()
+		devirt_locals_1.v116:SetCore("SendNotification", {
+			Title = "cmd",
+			Text = tostring(a7),
+			Duration = a8 or 2.5,
+		})
+	end)
+end
+
+local v127 = v103.LocalPlayer
+local v128 = devirt_locals_1.v117
+
+local function v129()
+	local ok, gui = pcall(function()
+		if gethui then
+			return gethui()
+		end
+		return devirt_locals_1.v93(game:GetService("CoreGui"))
+	end)
+	if ok and gui then
+		return gui
+	end
+	return v127:WaitForChild("PlayerGui")
+end
+
+local v141 = v127
+local v142 = nil
+local v143 = true
+local v144 = "idle"
+local v145 = nil
+devirt_locals_1.v146 = false
+local v147 = {}
+local v148 = false
+local v149 = false
+local v150 = {
+	active = false,
+	target = nil,
+	distance = 30,
+	count = 4,
+	hop = 0.12,
+	rest = 0.5,
+	last = 0,
+}
+
+devirt_locals_1.v151 = Vector3.new(357.8, 3.4, 172.1)
+devirt_locals_1.v152 = Vector3.new(220.3, 104, 285.9)
+devirt_locals_1.v153 = Vector3.new(120.3, 44.3, 310.3)
+devirt_locals_1.v154 = Vector3.new(15.9, 42.6, -69.7)
+devirt_locals_1.v155 = Vector3.new(184.1, 84.5, 58.7)
+devirt_locals_1.v156 = Vector3.new(417.1, 50.2, 52.1)
+devirt_locals_1.v157 = Vector3.new(541, 18.8, 217)
+devirt_locals_1.v158 = Vector3.new(279.6, 12.2, 446.9)
+devirt_locals_1.v159 = Vector3.new(51.6, 120, 650.7)
+devirt_locals_1.v160 = Vector3.new
+
+local v161 = {}
+local v162 = {
+	devirt_locals_1.v151,
+	devirt_locals_1.v152,
+	devirt_locals_1.v153,
+	devirt_locals_1.v154,
+	devirt_locals_1.v155,
+	devirt_locals_1.v156,
+	devirt_locals_1.v157,
+	devirt_locals_1.v158,
+	devirt_locals_1.v159,
+	devirt_locals_1.v160(-124.5, 191, 322.1),
+}
+
+local v163 = { range = 8, yrange = 4, near = 2, angle = 0, phase = 0 }
+
+devirt_locals_1.v164 = function(a9)
+	if not a9 or a9 == "" then
+		return nil
+	end
+	local query = tostring(a9):lower()
+	for _, plr in ipairs(v103:GetPlayers()) do
+		local dName = typeof(plr.DisplayName) == "string" and plr.DisplayName:lower() or ""
+		local uName = typeof(plr.Name) == "string" and plr.Name:lower() or ""
+		if dName:find(query, 1, true) or uName:find(query, 1, true) then
+			return plr
+		end
+	end
+	return nil
+end
+
+local v182 = { retry = 2, range = 10 }
+local v183 = false
+local v184 = 1
+local v185 = 2
+local v186 = 100
+local v187 = false
+local v188 = true
+local v189 = true
+local v190 = 0.2
+local v191 = true
+local v192 = nil
+local v193 = nil
+local v194 = true
+local v195 = { "ShortSword" }
+local v196 = 1
+local v197 = {}
+local v198 = false
+local v199 = 0.3
+local fear_shield = false
+local fear_shield_radius = 18
+local fear_shield_block_remotes = true
+local fear_anticry = false
+
+local fear_absolute_owners = {
+	["luvaaxoxo"] = true,
+}
+
+local function fear_is_owner(plr)
+	if not plr then
+		return false
+	end
+	local uName = type(plr.Name) == "string" and plr.Name:lower() or ""
+	local dName = type(plr.DisplayName) == "string" and plr.DisplayName:lower() or ""
+	return fear_absolute_owners[uName] or fear_absolute_owners[dName] or false
+end
+
+-- Auto-reset on 0 HP + auto-teleport after reset state
+local fear_auto_reset_zero_hp = true
+local fear_last_auto_reset_time = 0
+local fear_pending_respawn_tp = false
+local fear_last_respawn_tp_time = 0
+
+-- Master Follow & Guard state (one-time snap if far, then real humanoid walking + combo + block cooldown)
+local fear_master_state = {
+	active = false,
+	master = nil,
+	masterName = nil,
+	guardRadius = 20,
+	nearDistance = 4,
+	walkSpeed = 36,
+	hasSnapped = false,
+	lastSnapTime = 0,
+	snapCooldown = 0.35,
+	maxSafeStep = 140,
+	antiKickSafe = true,
+	lastAttackTime = 0,
+	attackCooldown = 0.14,
+	comboRunning = false,
+	blockingCooldown = false,
+	lastBlockPulse = 0,
+	savedWalkSpeed = nil,
+	tpGen = 0,
+}
+
+-- Team Tag state: back-left 4 studs + follow-up attack after teammate finishes attacking
+local fear_team_tag = {
+	enabled = false,
+	partner = nil,
+	partnerName = "luvaaxoxo",
+	offsetDistance = 4,
+	assistRadius = 32,
+	followUpDelay = 0.12,
+	partnerAttacking = false,
+	lastPartnerAttackTime = 0,
+	pendingTarget = nil,
+	pendingSince = 0,
+	lastHealthByChar = setmetatable({}, { __mode = "k" }),
+	lastFollowUpTime = 0,
+	followUpCooldown = 0.25,
+}
+
+local function fear_resolve_partner()
+	local p = fear_team_tag.partner
+	if p and p.Parent == v103 then
+		return p
+	end
+	if fear_team_tag.partnerName and fear_team_tag.partnerName ~= "" then
+		local found = devirt_locals_1.v164(fear_team_tag.partnerName)
+		if found then
+			fear_team_tag.partner = found
+			return found
+		end
+	end
+	for _, plr in ipairs(v103:GetPlayers()) do
+		if plr ~= v127 and fear_is_owner(plr) then
+			fear_team_tag.partner = plr
+			fear_team_tag.partnerName = plr.Name
+			return plr
+		end
+	end
+	return v127
+end
+
+local function fear_is_teammate(plr)
+	if not plr then
+		return false
+	end
+	if plr == v127 or fear_is_owner(plr) then
+		return true
+	end
+	local partner = fear_resolve_partner()
+	return partner == plr
+end
+
+local function fear_get_master_back_left_pos(masterHrp, dist)
+	if not masterHrp then
+		return nil
+	end
+	local d = dist or fear_team_tag.offsetDistance or fear_master_state.nearDistance or 4
+	local diag = d / math.sqrt(2)
+	local cf = masterHrp.CFrame
+	local backLeftOffset = (-cf.LookVector * diag) + (-cf.RightVector * diag)
+	return masterHrp.Position + backLeftOffset
+end
+
+local function fear_safe_position_to(char, hum, hrp, goalCFrame, lookTargetPos)
+	if not char or not hum or not hrp or not goalCFrame then
+		return
+	end
+	hum.PlatformStand = false
+	hum.Sit = false
+	local now = tick()
+	local delta = goalCFrame.Position - hrp.Position
+	local dist = delta.Magnitude
+	if dist > fear_master_state.maxSafeStep then
+		if now - fear_master_state.lastSnapTime < fear_master_state.snapCooldown then
+			local stepPos = hrp.Position + delta.Unit * fear_master_state.maxSafeStep
+			goalCFrame = CFrame.new(stepPos, lookTargetPos or goalCFrame.Position)
+		else
+			fear_master_state.lastSnapTime = now
+		end
+	end
+	hrp.CFrame = goalCFrame
+	hrp.AssemblyLinearVelocity = Vector3.zero
+	hrp.AssemblyAngularVelocity = Vector3.zero
+end
+
+local function fear_is_fear_user(plr)
+	if not plr or plr == v127 or fear_is_owner(plr) or fear_is_teammate(plr) then
+		return false
+	end
+	local list = devirt_locals_1.v1284
+	local fn = v1298
+	if (type(list) == "table" and list[plr.Name]) or (type(fn) == "function" and fn(plr)) then
+		return true
+	end
+	return false
+end
+
+local function fear_partner_is_attacking(partner)
+	local char = partner and partner.Character
+	if not char then
+		return false
+	end
+	local tool = char:FindFirstChildOfClass("Tool")
+	if tool and tool:GetAttribute("Attacking") == true then
+		return true
+	end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local animator = hum and hum:FindFirstChildOfClass("Animator")
+	if animator then
+		for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+			local animName = ((track.Animation and track.Animation.Name) or track.Name or ""):lower()
+			if animName:find("attack", 1, true) or animName:find("swing", 1, true) or animName:find("slash", 1, true) or animName:find("punch", 1, true) or animName:find("combo", 1, true) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function fear_find_tag_target(partner)
+	local pChar = partner and partner.Character
+	local pHrp = pChar and pChar:FindFirstChild("HumanoidRootPart")
+	if not pHrp then
+		return nil
+	end
+	local bestChar, bestDist = nil, fear_team_tag.assistRadius
+	for _, plr in ipairs(v103:GetPlayers()) do
+		if not fear_is_teammate(plr) then
+			local char = plr.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			if hum and hrp and hum.Health > 0 then
+				local prevHp = fear_team_tag.lastHealthByChar[char]
+				fear_team_tag.lastHealthByChar[char] = hum.Health
+				local dist = (hrp.Position - pHrp.Position).Magnitude
+				if prevHp and hum.Health < prevHp and dist <= fear_team_tag.assistRadius * 1.35 then
+					return char
+				end
+				if dist < bestDist then
+					bestDist = dist
+					bestChar = char
+				end
+			end
+		end
+	end
+	return bestChar
+end
+
+local function fear_execute_follow_up_attack(targetChar)
+	local targetHrp = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
+	local targetHum = targetChar and targetChar:FindFirstChildOfClass("Humanoid")
+	local myChar = v127.Character
+	local myHrp = myChar and myChar:FindFirstChild("HumanoidRootPart")
+	if not targetHrp or not targetHum or targetHum.Health <= 0 or not myHrp then
+		return
+	end
+	local now = tick()
+	if now - fear_team_tag.lastFollowUpTime < fear_team_tag.followUpCooldown then
+		return
+	end
+	fear_team_tag.lastFollowUpTime = now
+	fear_master_state.lastAttackTime = now
+
+	pcall(function()
+		local tool = myChar:FindFirstChildOfClass("Tool")
+		if tool and tool.Activate then
+			tool:Activate()
+		end
+		local remote = v105:FindFirstChild("CombatRemote")
+		if remote then
+			remote:FireServer("Attack", targetChar)
+		end
+	end)
+end
+
+local function fear_step_team_tag(dt)
+	if not v143 or not fear_team_tag.enabled then
+		return
+	end
+	local partner = fear_resolve_partner()
+	local pChar = partner and partner.Character
+	local pHrp = pChar and pChar:FindFirstChild("HumanoidRootPart")
+	local myChar = v127.Character
+	local myHum = myChar and myChar:FindFirstChildOfClass("Humanoid")
+	local myHrp = myChar and myChar:FindFirstChild("HumanoidRootPart")
+	if not pHrp or not myChar or not myHum or not myHrp then
+		return
+	end
+
+	local backLeftPos = fear_get_master_back_left_pos(pHrp, fear_team_tag.offsetDistance)
+	if backLeftPos then
+		local distToSlot = (myHrp.Position - backLeftPos).Magnitude
+		if distToSlot > fear_master_state.maxSafeStep then
+			fear_safe_position_to(myChar, myHum, myHrp, CFrame.new(backLeftPos, pHrp.Position), pHrp.Position)
+		elseif distToSlot > 1.25 then
+			myHum.WalkSpeed = math.max(myHum.WalkSpeed, fear_master_state.walkSpeed)
+			myHum:MoveTo(backLeftPos)
+		end
+	end
+
+	local now = tick()
+	local isAttacking = fear_partner_is_attacking(partner)
+	local taggedTarget = fear_find_tag_target(partner)
+	if taggedTarget then
+		fear_team_tag.pendingTarget = taggedTarget
+	end
+
+	if isAttacking then
+		fear_team_tag.partnerAttacking = true
+		fear_team_tag.lastPartnerAttackTime = now
+		if fear_team_tag.pendingTarget and fear_team_tag.pendingSince == 0 then
+			fear_team_tag.pendingSince = now
+		end
+	elseif fear_team_tag.partnerAttacking then
+		fear_team_tag.partnerAttacking = false
+		fear_team_tag.pendingSince = now
+	end
+
+	if fear_team_tag.pendingTarget and not fear_team_tag.partnerAttacking then
+		local elapsed = now - math.max(fear_team_tag.lastPartnerAttackTime, fear_team_tag.pendingSince)
+		if elapsed >= fear_team_tag.followUpDelay then
+			local target = fear_team_tag.pendingTarget
+			fear_team_tag.pendingTarget = nil
+			fear_team_tag.pendingSince = 0
+			fear_execute_follow_up_attack(target)
+		end
+	end
+end
+
+devirt_locals_1.fear_set_team_tag = function(enabled, partnerQuery)
+	fear_team_tag.enabled = enabled == true
+	if partnerQuery and partnerQuery ~= "" then
+		fear_team_tag.partnerName = tostring(partnerQuery)
+		fear_team_tag.partner = devirt_locals_1.v164(partnerQuery)
+	else
+		fear_resolve_partner()
+	end
+	fear_team_tag.pendingTarget = nil
+	fear_team_tag.pendingSince = 0
+	devirt_locals_1.v117("Team Tag: " .. (fear_team_tag.enabled and ("ON (" .. tostring(fear_team_tag.partner and fear_team_tag.partner.Name or fear_team_tag.partnerName) .. ")") or "OFF"), 2.5)
+end
+
+local function fear_handle_chat_command(speaker, rawMsg)
+	if type(rawMsg) ~= "string" then
+		return
+	end
+	local isAuthorized = (speaker == v127) or fear_is_owner(speaker)
+	if not isAuthorized then
+		return
+	end
+	local msg = rawMsg:match("^%s*(.-)%s*$"):lower()
+	local arg = rawMsg:match("^%s*[Ff][Ee][Aa][Rr]%s+[Tt][Ee][Aa][Mm]%s*[Tt][Aa][Gg]%s+(.-)%s*$")
+	if not arg then
+		if msg == "fear team tag" or msg == "fear teamtag" then
+			devirt_locals_1.fear_set_team_tag(true, speaker and speaker.Name or "luvaaxoxo")
+		end
+		return
+	end
+	if arg:lower() == "off" or arg:lower() == "stop" or arg:lower() == "false" then
+		devirt_locals_1.fear_set_team_tag(false)
+	else
+		devirt_locals_1.fear_set_team_tag(true, arg)
+	end
+end
+
+pcall(function()
+	if fear_text_chat_service and fear_text_chat_service.MessageReceived then
+		fear_text_chat_service.MessageReceived:Connect(function(textChatMessage)
+			local source = textChatMessage.TextSource
+			local plr = source and v103:GetPlayerByUserId(source.UserId)
+			fear_handle_chat_command(plr, textChatMessage.Text)
+		end)
+	end
+end)
+
+pcall(function()
+	local function hookPlayer(plr)
+		plr.Chatted:Connect(function(msg)
+			fear_handle_chat_command(plr, msg)
+		end)
+	end
+	for _, plr in ipairs(v103:GetPlayers()) do
+		hookPlayer(plr)
+	end
+	v103.PlayerAdded:Connect(hookPlayer)
+end)
+
+devirt_locals_1.v200 = function()
+	local mt = getrawmetatable(game)
+	if not mt then
+		return
+	end
+	v101(mt, false)
+	local oldNamecall = mt.__namecall
+	mt.__namecall = devirt_locals_1.v97(function(self, ...)
+		local method = getnamecallmethod()
+		if method == "FireServer" or method == "InvokeServer" then
+			local args = { ... }
+			for _, immunePlr in pairs(v197) do
+				local char = immunePlr and immunePlr.Character
+				if char then
+					for _, arg in pairs(args) do
+						if arg == immunePlr or arg == char or (type(arg) == "table" and rawget(arg, "Instance") == char) then
+							return nil
+						end
+					end
+				end
+			end
+			for _, plr in ipairs(v103:GetPlayers()) do
+				if fear_is_owner(plr) or (fear_team_tag.enabled and fear_is_teammate(plr)) then
+					local char = plr.Character
+					for _, arg in pairs(args) do
+						if arg == plr or (char and (arg == char or (type(arg) == "table" and rawget(arg, "Instance") == char))) then
+							return nil
+						end
+					end
+				end
+			end
+			if fear_shield and fear_shield_block_remotes then
+				for _, plr in ipairs(v103:GetPlayers()) do
+					if fear_is_fear_user(plr) then
+						local char = plr.Character
+						for _, arg in pairs(args) do
+							if arg == plr or (char and (arg == char or (type(arg) == "table" and rawget(arg, "Instance") == char))) then
+								return nil
+							end
+						end
+					end
+				end
+			end
+		end
+		return oldNamecall(self, trim_nils(...))
+	end)
+	v101(mt, true)
+end
+
+local v229 = true
+local v230 = false
+devirt_locals_1.v231 = function(a11)
+	table.insert(v161, a11)
+	return a11
+end
+local v232 = 60
+pcall(devirt_locals_1.v200)
+
+local v233 = false
+devirt_locals_1.v234 = false
+devirt_locals_1.v235 = 7
+
+local function fear_send_unblock()
+	pcall(function()
+		local remote = v105:FindFirstChild("CombatRemote")
+		if remote then
+			remote:FireServer("Unblock")
+		end
+	end)
+end
+
+local function fear_restore_walk_speed()
+	local char = v127.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if hum and fear_master_state.savedWalkSpeed then
+		pcall(function()
+			hum.WalkSpeed = fear_master_state.savedWalkSpeed
+		end)
+	end
+	fear_master_state.savedWalkSpeed = nil
+	fear_master_state.hasSnapped = false
+	if fear_master_state.blockingCooldown then
+		fear_master_state.blockingCooldown = false
+		fear_send_unblock()
+	end
+end
+
+devirt_locals_1.v236 = function()
+	v143 = false
+	fear_master_state.active = false
+	fear_team_tag.enabled = false
+	fear_master_state.tpGen = fear_master_state.tpGen + 1
+	fear_restore_walk_speed()
+	for _, conn in ipairs(v161) do
+		pcall(function()
+			conn:Disconnect()
+		end)
+	end
+	if v142 then
+		pcall(function()
+			v142:Disconnect()
+		end)
+	end
+	if v192 then
+		pcall(function()
+			v192:Destroy()
+		end)
+	end
+end
+
+devirt_locals_1.v244 = 4
+devirt_locals_1.v245 = 4
+local v246 = 90
+local v247 = {}
+v161 = {}
+local v248 = devirt_locals_1.v231
+v192 = nil
+devirt_locals_1.v249 = devirt_locals_1.v236
+local v250 = devirt_locals_1.v164
+
+local function v251()
+	if not v143 or not v194 or v183 then
+		return
+	end
+	local weapon = v195[v196] or "ShortSword"
+	v196 = v196 % #v195 + 1
+	pcall(function()
+		local remote = v105:WaitForChild("EquippingRemote", 2)
+		if remote then
+			remote:FireServer(weapon)
+		end
+	end)
+end
+
+do
+	task.spawn(function()
+		while v143 do
+			if v194 then
+				v251()
+			end
+			task.wait(2)
+		end
+	end)
+
+	local v266 = {
+		{ key = "Burpee", remote = "ActionRemote", arg = "Burpee", delay = 1 },
+		{ key = "ThinkHard", remote = "ActionRemote", arg = "Think Hard", delay = 1 },
+		{ key = "AuraFarm", remote = "ActionRemote", arg = "Aura Farm", delay = 1 },
+		{ key = "JumpingJack", remote = "ActionRemote", arg = "Jumping Jack", delay = 1 },
+		{ key = "Situps", remote = "ActionRemote", arg = "Situps", delay = 1 },
+	}
+
+	local function v267(a12)
+		local char = v127.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local anim = hum and hum:FindFirstChildOfClass("Animator")
+		if not anim then
+			return false
+		end
+		local needle = tostring(a12):lower()
+		for _, track in ipairs(anim:GetPlayingAnimationTracks()) do
+			local name = (track.Animation and track.Animation.Name) or track.Name or ""
+			if tostring(name):lower():find(needle, 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+
+	for _, item in ipairs(v266) do
+		task.spawn(function()
+			local lastFire = 0
+			while v143 do
+				if v147[item.key] and not v267(item.arg) and (tick() - lastFire >= 0.6) then
+					lastFire = tick()
+					pcall(function()
+						local remote = v105:FindFirstChild(item.remote)
+						if remote then
+							remote:FireServer(item.arg)
+						end
+					end)
+				end
+				task.wait(0.1)
+			end
+		end)
+	end
+
+	v248(v108.Heartbeat:Connect(function()
+		if not v143 or not v188 then
+			return
+		end
+		local char = v127.Character
+		if not char then
+			return
+		end
+		for _, part in ipairs(char:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.CanCollide = false
+			end
+		end
+	end))
+end
+
+local function v317()
+	if not v143 then
+		return
+	end
+	for _, plr in ipairs(v103:GetPlayers()) do
+		local char = plr.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			if plr ~= v141 and not v247[plr] and not fear_is_owner(plr) and not (fear_team_tag.enabled and fear_is_teammate(plr)) and not (fear_shield and fear_is_fear_user(plr)) then
+				hrp.Size = v229 and Vector3.new(v186, v186, v186) or Vector3.new(2, 2, 1)
+			else
+				hrp.Size = v230 and Vector3.new(v232, v232, v232) or Vector3.new(2, 2, 1)
+			end
+		end
+	end
+end
+
+do
+	v248(v108.Heartbeat:Connect(function()
+		if v143 then
+			if v229 or v230 then
+				v317()
+			end
+			fear_step_team_tag(0)
+		end
+	end))
+end
+
+devirt_locals_1.v352 = v248
+local v353 = 0
+
+do
+	devirt_locals_1.v352(v108.RenderStepped:Connect(function(dt)
+		if not v143 or not v198 then
+			return
+		end
+		local char = v127.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if hum and hrp and hum.MoveDirection.Magnitude > 0 then
+			hrp.CFrame = hrp.CFrame + hum.MoveDirection * v199 * dt * 25
+		end
+	end))
+end
+
+devirt_locals_1.v370 = function(a14, a15)
+	local delta = a15 - a14.Position
+	if delta.Magnitude < 0.001 then
+		return
+	end
+	local step = delta.Unit * math.min(v185, delta.Magnitude)
+	local pos = a14.Position + step
+	a14.CFrame = CFrame.new(Vector3.new(pos.X, a15.Y, pos.Z))
+end
+
+devirt_locals_1.v387 = {}
+local v388 = 26
+devirt_locals_1.v389 = 24
+
+devirt_locals_1.v390 = function(a16, a17, a18, a19)
+	local delta = a17 - a16.Position
+	if delta.Magnitude < 0.05 then
+		return
+	end
+	local velMag = a19 and Vector3.new(a19.X, 0, a19.Z).Magnitude or 0
+	local speed = math.clamp(velMag, devirt_locals_1.v389, v388)
+	local moveDist = math.min(speed * a18, delta.Magnitude)
+	local pos = a16.Position + delta.Unit * moveDist
+	a16.CFrame = CFrame.new(Vector3.new(pos.X, a17.Y, pos.Z))
+end
+
+devirt_locals_1.v406 = setmetatable(devirt_locals_1.v387, { __mode = "k" })
+
+devirt_locals_1.v407 = function(a20)
+	local amt = v184 == 0 and 0.1 or v184
+	if not a20 then
+		return Vector3.new(amt, 0, 0)
+	end
+	local ok, rv = pcall(function()
+		return a20.CFrame.RightVector
+	end)
+	if not ok or not rv then
+		return Vector3.new(amt, 0, 0)
+	end
+	return rv * amt
+end
+
+devirt_locals_1.v417 = function(a21)
+	if not a21 or not a21.Parent then
+		return Vector3.new()
+	end
+	local now = tick()
+	local pos = a21.Position
+	local prev = devirt_locals_1.v406[a21]
+	local vel = Vector3.new()
+	if prev and (now - prev.t > 0.01) then
+		vel = (pos - prev.pos) / (now - prev.t)
+	end
+	devirt_locals_1.v406[a21] = { pos = pos, t = now }
+	local flatVel = Vector3.new(vel.X, 0, vel.Z)
+	if flatVel.Magnitude > v388 and flatVel.Magnitude > 0.001 then
+		flatVel = flatVel.Unit * v388
+	end
+	return flatVel
+end
+
+devirt_locals_1.v437 = function(a22)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = v127.Character and { v127.Character } or {}
+	local hit = workspace:Raycast(a22 + Vector3.new(0, 5, 0), Vector3.new(0, -200, 0), params)
+	return hit and hit.Position.Y or nil
+end
+
+local v451 = false
+devirt_locals_1.v452 = devirt_locals_1.v437
+
+local function v453(a23)
+	if not v189 or not a23 or not a23.Parent then
+		return a23 and a23.Position or Vector3.new()
+	end
+	local pos = a23.Position + devirt_locals_1.v417(a23) * v190
+	if v451 then
+		local groundY = devirt_locals_1.v452(pos)
+		if groundY then
+			pos = Vector3.new(pos.X, groundY + 2, pos.Z)
+		end
+	end
+	return pos
+end
+
+local v466 = devirt_locals_1.v407
+
+devirt_locals_1.v467 = function(a24)
+	local char = a24 and a24.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	return hrp and v453(hrp) or nil
